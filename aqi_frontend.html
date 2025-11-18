@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AQI Prediction Hub</title>
+    <meta
+      name="description"
+      content="Predict Air Quality Index (AQI) from pollutant inputs, visualize trends, and get health guidance with a clean, responsive UI."
+    />
+    <meta name="theme-color" content="#0ea5e9" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs/%3E%3Ccircle cx='16' cy='16' r='14' fill='%2310b981'/%3E%3Ccircle cx='16' cy='16' r='9' fill='white' opacity='0.9'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%2310b981'/%3E%3C/svg%3E"
+    />
+    <!-- Tailwind config + early theme application (avoid flash) -->
+    <!-- Load TailwindCSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      /* Simple transition for page-like effect */
+      main section {
+        transition: opacity 0.3s ease-in-out;
+      }
+    </style>
+  </head>
+  <body class="bg-gradient-to-b from-sky-50 to-white font-sans">
+    <!-- Header & Navigation Bar -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+      <nav
+        class="container mx-auto px-4 md:px-8 py-4 flex justify-between items-center"
+      >
+        <!-- Logo -->
+        <a
+          href="#"
+          class="text-2xl font-bold text-blue-700 flex items-center"
+          onclick="showPage('home')"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="mr-2 text-green-500"
+          >
+            <path
+              d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"
+            ></path>
+            <path
+              d="M12 18a6 6 0 0 0 6-6c0-3.314-2.686-6-6-6s-6 2.686-6 6a6 6 0 0 0 6 6z"
+            ></path>
+            <path d="M12 12v.01"></path>
+          </svg>
+          AQI Hub
+        </a>
+
+        <!-- Navigation Links -->
+        <div class="space-x-2 md:space-x-6 items-center flex">
+          <button
+            id="nav-home"
+            onclick="showPage('home')"
+            class="nav-link text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md"
+          >
+            Home
+          </button>
+          <button
+            id="nav-about"
+            onclick="showPage('about')"
+            class="nav-link text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md"
+          >
+            About
+          </button>
+          <button
+            id="nav-prediction"
+            onclick="showPage('prediction')"
+            class="nav-link text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md"
+          >
+            Prediction
+          </button>
+          <button
+            id="nav-visualization"
+            onclick="showPage('visualization')"
+            class="nav-link text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md"
+          >
+            Visualization
+          </button>
+          <button
+            id="nav-live"
+            onclick="showPage('live')"
+            class="nav-link text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md"
+          >
+            Live AQI
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Backend Status Banner -->
+    <div id="status-banner" class="hidden">
+      <div class="container mx-auto px-4 md:px-8">
+        <div
+          class="mt-2 mb-0 rounded-lg px-4 py-2 text-sm font-medium bg-yellow-50 text-yellow-800 border border-yellow-200 dark:bg-yellow-100/10 dark:text-yellow-200 dark:border-yellow-700"
+        >
+          <span id="status-text">Using mock data (backend unreachable).</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="container mx-auto p-4 md:p-8">
+      <!-- 1. Home/Landing Page -->
+      <section id="page-home">
+        <div class="bg-white rounded-lg shadow-xl overflow-hidden">
+          <div class="md:flex">
+            <div class="md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
+              <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+                Welcome to the
+                <span class="text-blue-700">AQI Prediction Hub</span>
+              </h1>
+              <p class="text-lg text-gray-600 mb-8">
+                Get real-time Air Quality Index predictions using a machine
+                learning model. Understand your environment, visualize trends,
+                and make informed decisions for your health.
+              </p>
+              <div class="flex gap-4">
+                <button
+                  onclick="showPage('prediction')"
+                  class="bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition duration-300"
+                >
+                  Get Started
+                </button>
+                <button
+                  onclick="showPage('about')"
+                  class="bg-gray-200 text-gray-800 font-bold py-3 px-6 rounded-lg hover:bg-gray-300 transition duration-300"
+                >
+                  Learn More
+                </button>
+              </div>
+            </div>
+            <div class="md:w-1/2 h-64 md:h-auto">
+              <img
+                src="https://placehold.co/800x600/3B82F6/FFFFFF?text=Clean+Air+Concept"
+                alt="Clean air landscape"
+                class="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+        </div>
+        <!-- Feature Highlights -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+          <div class="bg-white rounded-xl shadow p-6">
+            <div
+              class="h-10 w-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center mb-4"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M13 10V3L4 14h7v7l9-11h-7z"
+                />
+              </svg>
+            </div>
+            <h3 class="font-semibold text-gray-900 mb-1">Fast Predictions</h3>
+            <p class="text-gray-600">
+              Optimized backend provides results instantly for a smooth
+              experience.
+            </p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-6">
+            <div
+              class="h-10 w-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+            </div>
+            <h3 class="font-semibold text-gray-900 mb-1">Health Categories</h3>
+            <p class="text-gray-600">
+              Clear AQI ranges with guidance to help you plan your day.
+            </p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-6">
+            <div
+              class="h-10 w-10 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center mb-4"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M19 11H5m14 0a2 2 0 110 4H5a2 2 0 110-4m14 0V7a2 2 0 00-2-2H7a2 2 0 00-2 2v4"
+                />
+              </svg>
+            </div>
+            <h3 class="font-semibold text-gray-900 mb-1">Offline Fallback</h3>
+            <p class="text-gray-600">
+              If the API is unreachable, the app seamlessly falls back.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. About Page -->
+      <section id="page-about" class="hidden">
+        <div class="bg-white rounded-lg shadow-xl p-8 md:p-12">
+          <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center">
+            About This Project
+          </h2>
+          <p class="text-lg text-gray-700 max-w-3xl mx-auto text-center mb-12">
+            This application is a full-stack data science project. It uses a
+            Python and Flask backend to serve a Random Forest machine learning
+            model, which predicts the Air Quality Index (AQI) based on pollutant
+            data. The frontend is built with TailwindCSS and Chart.js to create
+            a responsive user experience.
+          </p>
+
+          <!-- Tech Stack -->
+          <h3 class="text-2xl font-bold text-gray-900 mb-6 text-center">
+            Technology Stack
+          </h3>
+          <div
+            class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 max-w-5xl mx-auto"
+          >
+            <!-- Python -->
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
+              <img
+                src="https://placehold.co/100x100/3776AB/FFFFFF?text=Python"
+                alt="Python Logo"
+                class="h-16 w-16 mx-auto mb-4 rounded-full"
+              />
+              <h4 class="text-xl font-semibold mb-2">Python</h4>
+              <p class="text-gray-600">Core backend language.</p>
+            </div>
+            <!-- Flask -->
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
+              <img
+                src="https://placehold.co/100x100/333333/FFFFFF?text=Flask"
+                alt="Flask Logo"
+                class="h-16 w-16 mx-auto mb-4 rounded-full"
+              />
+              <h4 class="text-xl font-semibold mb-2">Flask</h4>
+              <p class="text-gray-600">Backend API server.</p>
+            </div>
+            <!-- Scikit-learn -->
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
+              <img
+                src="https://placehold.co/100x100/F7931E/FFFFFF?text=Scikit-learn"
+                alt="Scikit-learn Logo"
+                class="h-16 w-16 mx-auto mb-4 rounded-full"
+              />
+              <h4 class="text-xl font-semibold mb-2">Scikit-learn</h4>
+              <p class="text-gray-600">ML Model (Random Forest).</p>
+            </div>
+            <!-- TailwindCSS -->
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
+              <img
+                src="https://placehold.co/100x100/06B6D4/FFFFFF?text=Tailwind"
+                alt="TailwindCSS Logo"
+                class="h-16 w-16 mx-auto mb-4 rounded-full"
+              />
+              <h4 class="text-xl font-semibold mb-2">TailwindCSS</h4>
+              <p class="text-gray-600">Frontend styling.</p>
+            </div>
+            <!-- Chart.js -->
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
+              <img
+                src="https://placehold.co/100x100/FF6384/FFFFFF?text=Chart.js"
+                alt="Chart.js Logo"
+                class="h-16 w-16 mx-auto mb-4 rounded-full"
+              />
+              <h4 class="text-xl font-semibold mb-2">Chart.js</h4>
+              <p class="text-gray-600">Data visualization.</p>
+            </div>
+          </div>
+
+          <!-- How It Works -->
+          <div class="max-w-4xl mx-auto mt-12">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6 text-center">
+              How It Works
+            </h3>
+            <ol class="relative border-s border-gray-200 dark:border-gray-700">
+              <li class="mb-10 ms-6">
+                <span
+                  class="absolute -start-3 flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-600"
+                  >1</span
+                >
+                <h4 class="font-semibold text-gray-900">Input Pollutants</h4>
+                <p class="text-gray-600">
+                  Enter PM2.5, PM10, NO2, O3, SO2, and CO to describe current
+                  air composition.
+                </p>
+              </li>
+              <li class="mb-10 ms-6">
+                <span
+                  class="absolute -start-3 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"
+                  >2</span
+                >
+                <h4 class="font-semibold text-gray-900">Model Inference</h4>
+                <p class="text-gray-600">
+                  Our Random Forest regressor predicts AQI, learned from the
+                  sample dataset.
+                </p>
+              </li>
+              <li class="ms-6">
+                <span
+                  class="absolute -start-3 flex h-6 w-6 items-center justify-center rounded-full bg-purple-100 text-purple-700"
+                  >3</span
+                >
+                <h4 class="font-semibold text-gray-900">
+                  Guidance & Visualization
+                </h4>
+                <p class="text-gray-600">
+                  See the AQI category, health tips, and trending charts for
+                  context.
+                </p>
+              </li>
+            </ol>
+          </div>
+
+          <!-- FAQs -->
+          <div class="max-w-4xl mx-auto mt-12">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6 text-center">
+              FAQs
+            </h3>
+            <div
+              class="divide-y divide-gray-200 border border-gray-200 rounded-lg overflow-hidden dark:divide-gray-700 dark:border-gray-700"
+            >
+              <details class="p-4 group open:bg-gray-50 dark:open:bg-gray-800">
+                <summary
+                  class="cursor-pointer font-semibold text-gray-900 flex justify-between items-center"
+                >
+                  What is AQI?
+                  <span class="text-gray-400 group-open:rotate-180 transition"
+                    >▾</span
+                  >
+                </summary>
+                <p class="mt-2 text-gray-600">
+                  The Air Quality Index indicates how clean or polluted the air
+                  is, mapped to health categories.
+                </p>
+              </details>
+              <details class="p-4 group open:bg-gray-50 dark:open:bg-gray-800">
+                <summary
+                  class="cursor-pointer font-semibold text-gray-900 flex justify-between items-center"
+                >
+                  Which pollutants are supported?
+                  <span class="text-gray-400 group-open:rotate-180 transition"
+                    >▾</span
+                  >
+                </summary>
+                <p class="mt-2 text-gray-600">
+                  PM2.5, PM10, NO2, O3, SO2, and CO (ppm).
+                </p>
+              </details>
+              <details class="p-4 group open:bg-gray-50 dark:open:bg-gray-800">
+                <summary
+                  class="cursor-pointer font-semibold text-gray-900 flex justify-between items-center"
+                >
+                  What if the backend is offline?
+                  <span class="text-gray-400 group-open:rotate-180 transition"
+                    >▾</span
+                  >
+                </summary>
+                <p class="mt-2 text-gray-600">
+                  The app falls back to a local heuristic so you can still
+                  explore the UI. A banner appears when mock data is used.
+                </p>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Prediction Page -->
+      <section id="page-prediction" class="hidden">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <!-- Prediction Form -->
+          <div class="md:col-span-1">
+            <div class="bg-white rounded-lg shadow-xl p-6">
+              <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                Enter Pollutant Data
+              </h2>
+              <form id="prediction-form" class="space-y-4">
+                <div class="flex flex-wrap gap-2 mb-1">
+                  <button
+                    type="button"
+                    class="text-xs px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200"
+                    onclick="applyPreset('good')"
+                  >
+                    Preset: Good
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs px-3 py-1.5 rounded-full bg-yellow-100 hover:bg-yellow-200"
+                    onclick="applyPreset('moderate')"
+                  >
+                    Preset: Moderate
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs px-3 py-1.5 rounded-full bg-orange-100 hover:bg-orange-200"
+                    onclick="applyPreset('usg')"
+                  >
+                    Preset: Sensitive
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs px-3 py-1.5 rounded-full bg-red-100 hover:bg-red-200"
+                    onclick="applyPreset('unhealthy')"
+                  >
+                    Preset: Unhealthy
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs px-3 py-1.5 rounded-full bg-gray-50 hover:bg-gray-100"
+                    onclick="resetForm()"
+                  >
+                    Reset
+                  </button>
+                </div>
+                <div>
+                  <label
+                    for="pm25"
+                    class="block text-sm font-medium text-gray-700"
+                    >PM2.5 (µg/m³)</label
+                  >
+                  <input
+                    type="number"
+                    id="pm25"
+                    name="pm25"
+                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    placeholder="e.g., 55.4"
+                    step="0.1"
+                    required
+                  />
+                </div>
+                <div>
+                  <label
+                    for="pm10"
+                    class="block text-sm font-medium text-gray-700"
+                    >PM10 (µg/m³)</label
+                  >
+                  <input
+                    type="number"
+                    id="pm10"
+                    name="pm10"
+                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    placeholder="e.g., 80.2"
+                    step="0.1"
+                    required
+                  />
+                </div>
+                <div>
+                  <label
+                    for="no2"
+                    class="block text-sm font-medium text-gray-700"
+                    >NO2 (ppb)</label
+                  >
+                  <input
+                    type="number"
+                    id="no2"
+                    name="no2"
+                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    placeholder="e.g., 30.1"
+                    step="0.1"
+                    required
+                  />
+                </div>
+                <div>
+                  <label
+                    for="o3"
+                    class="block text-sm font-medium text-gray-700"
+                    >O3 (ppb)</label
+                  >
+                  <input
+                    type="number"
+                    id="o3"
+                    name="o3"
+                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    placeholder="e.g., 45.5"
+                    step="0.1"
+                    required
+                  />
+                </div>
+                <div>
+                  <label
+                    for="so2"
+                    class="block text-sm font-medium text-gray-700"
+                    >SO2 (ppb)</label
+                  >
+                  <input
+                    type="number"
+                    id="so2"
+                    name="so2"
+                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    placeholder="e.g., 5.2"
+                    step="0.1"
+                    required
+                  />
+                </div>
+                <div>
+                  <label
+                    for="co2"
+                    class="block text-sm font-medium text-gray-700"
+                    >CO (ppm)</label
+                  >
+                  <input
+                    type="number"
+                    id="co2"
+                    name="co2"
+                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    placeholder="e.g., 0.9"
+                    step="0.1"
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  id="predict-button"
+                  class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition duration-300 flex items-center justify-center"
+                >
+                  Predict AQI
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Prediction Result -->
+          <div class="md:col-span-2">
+            <div
+              class="bg-white rounded-lg shadow-xl p-6 min-h-[400px] flex items-center justify-center"
+            >
+              <div id="prediction-result" class="text-center text-gray-500">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="64"
+                  height="64"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="mx-auto mb-4 text-blue-300"
+                >
+                  <path
+                    d="M21 12a9 9 0 0 0-9-9C6.477 3 3 6.477 3 12a9 9 0 0 0 9 9c5.523 0 9-4.477 9-9z"
+                  ></path>
+                  <path
+                    d="M21 12a9 9 0 0 0-9-9C6.477 3 3 6.477 3 12a9 9 0 0 0 9 9c5.523 0 9-4.477 9-9z"
+                  ></path>
+                  <path d="M12 12a9 9 0 0 0 9 9c-5.523 0-9-4.477-9-9z"></path>
+                  <path d="M3 12a9 9 0 0 0 9 9c-5.523 0-9-4.477-9-9z"></path>
+                </svg>
+                <h3 class="text-xl">Waiting for Input</h3>
+                <p>Enter pollutant values to see the predicted AQI.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Visualization Page -->
+      <section id="page-visualization" class="hidden">
+        <div class="bg-white rounded-lg shadow-xl p-8 md:p-12">
+          <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center">
+            Historical Data Visualization
+          </h2>
+          <p class="text-lg text-gray-700 max-w-3xl mx-auto text-center mb-8">
+            This chart shows mock historical trends for major pollutants over
+            the last week. In a real application, this data would be loaded from
+            your backend API.
+          </p>
+          <div class="w-full max-w-4xl mx-auto">
+            <canvas id="aqi-chart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Live AQI (City) Page -->
+      <section id="page-live" class="hidden">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div class="md:col-span-1">
+            <div class="bg-white rounded-lg shadow-xl p-6">
+              <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                Live AQI by City
+              </h2>
+              <form id="live-aqi-form" class="space-y-4">
+                <div>
+                  <label
+                    for="city"
+                    class="block text-sm font-medium text-gray-700"
+                    >City</label
+                  >
+                  <input
+                    type="text"
+                    id="city"
+                    name="city"
+                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    placeholder="e.g., Delhi"
+                    required
+                  />
+                </div>
+                <div>
+                  <label
+                    for="country"
+                    class="block text-sm font-medium text-gray-700"
+                    >Country (optional, ISO-2)</label
+                  >
+                  <input
+                    type="text"
+                    id="country"
+                    name="country"
+                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    placeholder="e.g., IN"
+                    maxlength="2"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  id="live-aqi-button"
+                  class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition duration-300"
+                >
+                  Get City AQI
+                </button>
+                <p class="text-xs text-gray-500">
+                  Data source: OpenAQ (latest PM2.5/PM10 measurements)
+                </p>
+              </form>
+            </div>
+          </div>
+
+          <div class="md:col-span-2">
+            <div class="bg-white rounded-lg shadow-xl p-6 min-h-[320px]">
+              <div id="live-aqi-result" class="text-center text-gray-500">
+                <h3 class="text-xl">Check City Air Quality</h3>
+                <p>
+                  Enter a city (and optional country code) to fetch the latest
+                  AQI.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-gray-300 mt-12 py-8">
+      <div class="container mx-auto px-8 text-center">
+        <p>&copy; 2025 AQI Prediction Hub. Built with Python, Flask, and ❤️.</p>
+      </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+      const pages = [
+        "page-home",
+        "page-about",
+        "page-prediction",
+        "page-visualization",
+        "page-live",
+      ];
+      const navLinks = {
+        home: document.getElementById("nav-home"),
+        about: document.getElementById("nav-about"),
+        prediction: document.getElementById("nav-prediction"),
+        visualization: document.getElementById("nav-visualization"),
+        live: document.getElementById("nav-live"),
+      };
+      const statusBanner = document.getElementById("status-banner");
+      const statusText = document.getElementById("status-text");
+      let aqiChart = null; // To hold the chart instance
+      // Backend base URL detection: use current origin when served via Flask, otherwise fallback to localhost
+      const BACKEND_URL = location.protocol.startsWith("http")
+        ? location.origin
+        : "http://127.0.0.1:5000";
+
+      let backendMode = "unknown"; // 'live' | 'mock' | 'unknown'
+      function setBackendMode(mode) {
+        if (backendMode === mode) return;
+        backendMode = mode;
+        if (mode === "live") {
+          if (statusBanner) statusBanner.classList.add("hidden");
+        } else if (mode === "mock") {
+          if (statusText)
+            statusText.textContent = "Using mock data (backend unreachable).";
+          if (statusBanner) statusBanner.classList.remove("hidden");
+        }
+      }
+
+      // no theme toggle (removed)
+
+      /**
+       * Handles single-page navigation by showing/hiding page sections.
+       * @param {string} pageId - The ID of the page to show (e.g., 'home', 'about').
+       */
+      function showPage(pageId) {
+        // Hide all page sections
+        pages.forEach((page) => {
+          const el = document.getElementById(page);
+          if (el) el.classList.add("hidden");
+        });
+
+        // Deactivate all nav links
+        Object.values(navLinks).forEach((link) => {
+          if (link) {
+            link.classList.remove("text-blue-600", "font-bold");
+            link.classList.add("text-gray-600");
+          }
+        });
+
+        // Show the target page
+        const targetPage = document.getElementById("page-" + pageId);
+        if (targetPage) targetPage.classList.remove("hidden");
+
+        // Activate the target nav link
+        const targetLink = navLinks[pageId];
+        if (targetLink) {
+          targetLink.classList.add("text-blue-600", "font-bold");
+          targetLink.classList.remove("text-gray-600");
+        }
+
+        // If the visualization page is shown, render the chart
+        if (pageId === "visualization") {
+          renderChart();
+        }
+
+        // Scroll to top
+        window.scrollTo(0, 0);
+      }
+
+      /**
+       * Handles the prediction form submission.
+       */
+      document
+        .getElementById("prediction-form")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+          const predictButton = document.getElementById("predict-button");
+          const resultEl = document.getElementById("prediction-result");
+
+          // 1. Show loading state
+          predictButton.disabled = true;
+          predictButton.innerHTML = `
+                <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Processing...`;
+          resultEl.classList.add("hidden");
+
+          // 2. Get form data
+          const formData = {
+            pm25: parseFloat(document.getElementById("pm25").value) || 0,
+            pm10: parseFloat(document.getElementById("pm10").value) || 0,
+            no2: parseFloat(document.getElementById("no2").value) || 0,
+            o3: parseFloat(document.getElementById("o3").value) || 0,
+            so2: parseFloat(document.getElementById("so2").value) || 0,
+            co2: parseFloat(document.getElementById("co2").value) || 0,
+          };
+
+          // 3. MOCK API Call
+          // In a real app, you would use:
+          // const response = await fetch('/api/predict', {
+          //     method: 'POST',
+          //     headers: { 'Content-Type': 'application/json' },
+          //     body: JSON.stringify(formData)
+          // });
+          // const data = await response.json();
+          const data = await mockApiPredict(formData);
+
+          // 4. Display results
+          displayPredictionResult(data);
+
+          // 5. Reset button
+          predictButton.disabled = false;
+          predictButton.innerHTML = "Predict AQI";
+        });
+
+      /**
+       * MOCKS the backend API call for prediction.
+       * @param {object} data - The form data.
+       * @returns {Promise<object>} - A promise that resolves with mock prediction data.
+       */
+      async function mockApiPredict(data) {
+        // Try calling the real backend first with a short timeout.
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+          const resp = await fetch(`${BACKEND_URL}/api/predict`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+            signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
+
+          if (resp && resp.ok) {
+            setBackendMode("live");
+            return await resp.json();
+          }
+          console.warn(
+            "Backend returned non-OK status, falling back to local mock:",
+            resp && resp.status
+          );
+        } catch (err) {
+          console.warn(
+            "Backend request failed, falling back to local mock:",
+            err
+          );
+        }
+
+        // Fallback: local mock logic (small delay so UI shows processing)
+        await new Promise((res) => setTimeout(res, 500));
+        setBackendMode("mock");
+
+        let aqi = 0;
+        aqi = Math.max(
+          aqi,
+          data.pm25 * 1.8,
+          data.pm10 * 1,
+          data.no2 * 1.2,
+          data.o3 * 1.1,
+          data.so2 * 1,
+          data.co2 * 10
+        );
+        aqi = Math.min(Math.max(aqi, 0), 500);
+        aqi = Math.round(aqi);
+
+        let category, advice, colorClass;
+        if (aqi <= 50) {
+          category = "Good";
+          advice = "Air quality is excellent. Enjoy outdoor activities!";
+          colorClass = "bg-green-100 text-green-800";
+        } else if (aqi <= 100) {
+          category = "Moderate";
+          advice =
+            "Air quality is acceptable. Unusually sensitive individuals may experience symptoms.";
+          colorClass = "bg-yellow-100 text-yellow-800";
+        } else if (aqi <= 150) {
+          category = "Unhealthy for Sensitive Groups";
+          advice =
+            "Sensitive groups may experience health effects. Limit prolonged outdoor exertion.";
+          colorClass = "bg-orange-100 text-orange-800";
+        } else if (aqi <= 200) {
+          category = "Unhealthy";
+          advice =
+            "Everyone may begin to experience health effects. Limit outdoor activity.";
+          colorClass = "bg-red-100 text-red-800";
+        } else if (aqi <= 300) {
+          category = "Very Unhealthy";
+          advice =
+            "Health alert: everyone may experience more serious health effects. Avoid outdoor activity.";
+          colorClass = "bg-purple-100 text-purple-800";
+        } else {
+          category = "Hazardous";
+          advice =
+            "Health warning of emergency conditions. The entire population is likely to be affected.";
+          colorClass = "bg-fuchsia-800 text-white";
+        }
+
+        return {
+          aqi: aqi,
+          category: category,
+          advice: advice,
+          colorClass: colorClass,
+        };
+      }
+
+      /**
+       * Displays the prediction result in the UI.
+       * @param {object} data - The data from the API.
+       */
+      function displayPredictionResult(data) {
+        const resultEl = document.getElementById("prediction-result");
+        // Get the text color class from the background class
+        const textColorClass = data.colorClass
+          .replace("bg-", "text-")
+          .replace("-100", "-700")
+          .replace("-800", "-700");
+
+        resultEl.innerHTML = `
+          <div class="text-center p-6 rounded-lg bg-white">
+            <h3 class="text-lg font-semibold text-gray-700">Predicted AQI</h3>
+            <div class="text-7xl font-extrabold my-4 ${textColorClass}">${data.aqi}</div>
+            <span class="px-4 py-2 text-sm font-semibold rounded-full ${data.colorClass}">
+              ${data.category}
+            </span>
+            <p class="mt-6 text-gray-600 text-base">${data.advice}</p>
+
+            <div class="mt-8 text-left">
+              <h4 class="text-sm font-semibold text-gray-700 mb-2">AQI Category Legend</h4>
+              <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <li class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded bg-green-100 border border-green-300"></span> 0–50 Good</li>
+                <li class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded bg-yellow-100 border border-yellow-300"></span> 51–100 Moderate</li>
+                <li class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded bg-orange-100 border border-orange-300"></span> 101–150 USG</li>
+                <li class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded bg-red-100 border border-red-300"></span> 151–200 Unhealthy</li>
+                <li class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded bg-purple-100 border border-purple-300"></span> 201–300 Very Unhealthy</li>
+                <li class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded bg-fuchsia-800"></span> 301–500 Hazardous</li>
+              </ul>
+            </div>
+          </div>
+        `;
+        resultEl.classList.remove("hidden");
+      }
+
+      /**
+       * Renders the Chart.js visualization.
+       */
+      async function renderChart() {
+        // Destroy the old chart instance if it exists to prevent flickering
+        if (aqiChart) {
+          aqiChart.destroy();
+        }
+
+        const ctx = document.getElementById("aqi-chart").getContext("2d");
+
+        // MOCK API Call for visualization data
+        // In a real app: const data = await fetch('/api/visual-data').then(res => res.json());
+        const data = await mockApiVisualizationData();
+
+        aqiChart = new Chart(ctx, {
+          type: "line",
+          data: data,
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+              title: {
+                display: true,
+                text: "Weekly Pollutant Trends",
+                font: { size: 18 },
+              },
+              legend: {
+                position: "bottom",
+              },
+            },
+            interaction: {
+              intersect: false,
+              mode: "index",
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: "Concentration (µg/m³ or ppb)",
+                },
+              },
+              x: {
+                title: {
+                  display: true,
+                  text: "Day of the Week",
+                },
+              },
+            },
+          },
+        });
+      }
+
+      // Live AQI (City) handler
+      const liveForm = document.getElementById("live-aqi-form");
+      if (liveForm) {
+        liveForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById("live-aqi-button");
+          const result = document.getElementById("live-aqi-result");
+          const city = document.getElementById("city").value.trim();
+          const country = document.getElementById("country").value.trim();
+          if (!city) return;
+
+          btn.disabled = true;
+          btn.textContent = "Fetching...";
+          result.innerHTML =
+            '<div class="text-gray-500">Loading latest AQI...</div>';
+
+          const params = new URLSearchParams({ city });
+          if (country) params.append("country", country.toUpperCase());
+          try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 6000);
+            const resp = await fetch(
+              `${BACKEND_URL}/api/aqi/by-city?${params.toString()}`,
+              {
+                method: "GET",
+                signal: controller.signal,
+              }
+            );
+            clearTimeout(timeoutId);
+
+            if (!resp.ok) {
+              throw new Error(`Request failed: ${resp.status}`);
+            }
+            const data = await resp.json();
+            setBackendMode("live");
+
+            const aqiVal =
+              typeof data.aqi === "number" ? Math.round(data.aqi) : "—";
+            const cityTitle = [data.city, data.country]
+              .filter(Boolean)
+              .join(", ");
+            const pm25Val =
+              data.measurements && typeof data.measurements.pm25 === "number"
+                ? `${data.measurements.pm25.toFixed(1)} µg/m³`
+                : "—";
+            const pm10Val =
+              data.measurements && typeof data.measurements.pm10 === "number"
+                ? `${data.measurements.pm10.toFixed(1)} µg/m³`
+                : "—";
+            const pm25Aqi =
+              data.pollutant_aqi && typeof data.pollutant_aqi.pm25 === "number"
+                ? Math.round(data.pollutant_aqi.pm25)
+                : "—";
+            const pm10Aqi =
+              data.pollutant_aqi && typeof data.pollutant_aqi.pm10 === "number"
+                ? Math.round(data.pollutant_aqi.pm10)
+                : "—";
+
+            result.innerHTML = `
+              <div class="space-y-4">
+                <div>
+                  <h3 class="text-2xl font-bold text-gray-900">${
+                    cityTitle || city
+                  }</h3>
+                </div>
+                <div class="flex items-center justify-center gap-4">
+                  <div class="text-5xl font-extrabold text-gray-900">${aqiVal}</div>
+                  <span class="border rounded px-3 py-1 text-sm font-semibold ${
+                    data.colorClass ||
+                    "bg-gray-100 text-gray-800 border-gray-300"
+                  }">${data.category || ""}</span>
+                </div>
+                <p class="text-gray-600">${data.advice || ""}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div class="p-4 border rounded-lg">
+                    <div class="text-xs text-gray-500">PM2.5</div>
+                    <div class="text-lg font-semibold">${pm25Val}</div>
+                    <div class="text-xs text-gray-500">AQI: ${pm25Aqi}</div>
+                  </div>
+                  <div class="p-4 border rounded-lg">
+                    <div class="text-xs text-gray-500">PM10</div>
+                    <div class="text-lg font-semibold">${pm10Val}</div>
+                    <div class="text-xs text-gray-500">AQI: ${pm10Aqi}</div>
+                  </div>
+                  <div class="p-4 border rounded-lg">
+                    <div class="text-xs text-gray-500">Source</div>
+                    <div class="text-sm">${data.source || "OpenAQ"}</div>
+                  </div>
+                </div>
+              </div>
+            `;
+          } catch (err) {
+            console.warn("Live AQI fetch failed:", err);
+            setBackendMode("mock");
+            result.innerHTML = `
+              <div class="text-red-600">
+                Could not fetch live AQI. ${
+                  navigator.onLine
+                    ? "Please try another city or add a country code."
+                    : "You appear to be offline."
+                }
+              </div>
+            `;
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Get City AQI";
+          }
+        });
+      }
+
+      // Helpers: presets and form reset
+      function applyPreset(name) {
+        const presets = {
+          good: {
+            pm25: 15.5,
+            pm10: 25.2,
+            no2: 18.0,
+            o3: 30.0,
+            so2: 3.0,
+            co2: 0.4,
+          },
+          moderate: {
+            pm25: 35.0,
+            pm10: 55.0,
+            no2: 30.0,
+            o3: 45.0,
+            so2: 5.0,
+            co2: 0.9,
+          },
+          usg: {
+            pm25: 60.0,
+            pm10: 90.0,
+            no2: 40.0,
+            o3: 60.0,
+            so2: 7.0,
+            co2: 1.3,
+          },
+          unhealthy: {
+            pm25: 95.0,
+            pm10: 120.0,
+            no2: 55.0,
+            o3: 80.0,
+            so2: 10.0,
+            co2: 2.0,
+          },
+        };
+        const p = presets[name];
+        if (!p) return;
+        document.getElementById("pm25").value = p.pm25;
+        document.getElementById("pm10").value = p.pm10;
+        document.getElementById("no2").value = p.no2;
+        document.getElementById("o3").value = p.o3;
+        document.getElementById("so2").value = p.so2;
+        document.getElementById("co2").value = p.co2;
+      }
+
+      function resetForm() {
+        ["pm25", "pm10", "no2", "o3", "so2", "co2"].forEach((id) => {
+          document.getElementById(id).value = "";
+        });
+        const resultEl = document.getElementById("prediction-result");
+        resultEl.classList.remove("hidden");
+        resultEl.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-4 text-blue-300"><path d="M21 12a9 9 0 0 0-9-9C6.477 3 3 6.477 3 12a9 9 0 0 0 9 9c5.523 0 9-4.477 9-9z"></path><path d="M21 12a9 9 0 0 0-9-9C6.477 3 3 6.477 3 12a9 9 0 0 0 9 9c5.523 0 9-4.477 9-9z"></path><path d="M12 12a9 9 0 0 0 9 9c-5.523 0-9-4.477-9-9z"></path><path d="M3 12a9 9 0 0 0 9 9c-5.523 0-9-4.477-9-9z"></path></svg>
+          <h3 class=\"text-xl\">Waiting for Input</h3>
+          <p>Enter pollutant values to see the predicted AQI.</p>
+        `;
+      }
+
+      /**
+       * MOCKS the backend API call for visualization data.
+       * @returns {Promise<object>} - A promise that resolves with Chart.js data.
+       */
+      async function mockApiVisualizationData() {
+        // Try loading from backend first (short timeout)
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 3000);
+          const resp = await fetch(`${BACKEND_URL}/api/visual-data`, {
+            method: "GET",
+            signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
+          if (resp && resp.ok) {
+            setBackendMode("live");
+            return await resp.json();
+          }
+          console.warn(
+            "Visualization endpoint returned non-OK status",
+            resp && resp.status
+          );
+        } catch (err) {
+          console.warn("Visualization fetch failed, using local mock:", err);
+        }
+
+        // Fallback local mock data
+        await new Promise((res) => setTimeout(res, 200));
+        setBackendMode("mock");
+        return {
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+          datasets: [
+            {
+              label: "PM2.5",
+              data: [55, 60, 45, 70, 80, 75, 65],
+              borderColor: "rgb(239, 68, 68)",
+              backgroundColor: "rgba(239, 68, 68, 0.1)",
+              fill: true,
+              tension: 0.3,
+            },
+            {
+              label: "PM10",
+              data: [80, 85, 70, 90, 100, 95, 85],
+              borderColor: "rgb(59, 130, 246)",
+              backgroundColor: "rgba(59, 130, 246, 0.1)",
+              fill: true,
+              tension: 0.3,
+            },
+            {
+              label: "O3",
+              data: [30, 32, 28, 40, 45, 42, 38],
+              borderColor: "rgb(34, 197, 94)",
+              backgroundColor: "rgba(34, 197, 94, 0.1)",
+              fill: true,
+              tension: 0.3,
+            },
+          ],
+        };
+      }
+
+      // Show the home page on initial load
+      document.addEventListener("DOMContentLoaded", () => {
+        showPage("home");
+      });
+    </script>
+  </body>
+</html>
